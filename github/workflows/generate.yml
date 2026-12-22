@@ -1,0 +1,41 @@
+name: Generate 3D Stickman Video
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install google-genai
+          sudo apt-get update
+          sudo apt-get install -y blender ffmpeg
+
+      - name: Generate animation plan with Gemini
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python scripts/generate_script.py
+
+      - name: Render 3D stickman frames in Blender
+        run: blender --background --python scripts/render_stickman.py
+
+      - name: Assemble MP4 with FFmpeg
+        run: python scripts/assemble_video.py
+
+      - name: Upload video artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: stickman-video
+          path: build/out/stickman_video.mp4
